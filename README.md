@@ -1,19 +1,25 @@
-# تئوری بنیادی موسیقی
+# The Basic Theory of Music
 
-صفحه‌خوان فارسی کتاب «تئوری بنیادی موسیقی» نوشتهٔ پرویز منصوری، بر اساس ویرایش دوم. فهرست ۱۲ فصل و زیربخش‌ها از فهرست چاپی وارد شده و خواننده به هر ۳۱۷ برگهٔ نسخهٔ اسکن‌شده دسترسی دارد.
+A Persian, right-to-left reader for the second edition of *The Basic Theory of Music* by Parviz Mansouri. It follows the book's 12 chapters and printed table of contents, with 317 scan-sheet positions and references to the original print pagination.
 
-## اجرا
+## Read locally
 
-روی `index.html` دوبار کلیک کنید یا از پوشهٔ ریپو این فرمان را اجرا کنید و نشانی `http://localhost:8000` را باز کنید.
+Open `index.html` in your browser. You can also serve the repository root with Python and visit `http://localhost:8000`.
 
 ```sh
 python3 -m http.server 8000
 ```
 
-صفحه‌خوان در مرورگر و آفلاین اجرا می‌شود. گزینهٔ «دریافت متن» نسخهٔ Markdown صفحه‌به‌صفحه را ذخیره می‌کند. فهرست، جست‌وجو و پرش به برگه از هر صفحه در دسترس‌اند. نوار بالای برگه شمارهٔ چاپی را هم نشان می‌دهد. نمونه‌های نت را روی صفحهٔ کوچک می‌توان بزرگ کرد.
+Use the chapter and section index, full-text search, or the sheet-number field to navigate. The reader remembers the last sheet in your browser. On smaller screens, expand notation examples for a closer look. The **دریافت متن** button downloads the page-by-page transcription as Markdown.
 
-## دربارهٔ نسخهٔ دیجیتال
+## GitHub Pages
 
-`book.js` متن و فهرست، جدول‌های متنی و هندسهٔ برداری نمونه‌های نت و نمودارها را نگه می‌دارد. متن اصلی از اسکن استخراج شده و بخش‌هایی از آن دستی بازخوانی شده است. در اسکن‌های کم‌رنگ و نمونه‌های فشرده، بعضی واژه‌ها و نشانه‌های موسیقی به مقابلهٔ دوباره با نسخهٔ چاپی نیاز دارند. بازترسیم‌ها برای خواندن بصری در مرورگر آماده شده‌اند. نمونه‌های مصور تاریخی در فصل هفتم با توضیح آمده‌اند. دو برگهٔ تکراری اسکن از ورق‌زدن متوالی کنار گذاشته شده‌اند و از طریق پرش به برگه به محل درستشان پیوند دارند.
+The app is a static website. The GitHub Pages publishing source is the root of the `main` branch. All asset paths are relative so the reader works under a repository-specific Pages URL.
 
-فونت وزیرمتن با مجوز SIL Open Font License 1.1 در پوشهٔ `fonts` است.
+## About the transcription
+
+`book.js` contains the page text, chapter index, text tables, and vector data for musical examples and diagrams. The source PDF and page images are kept outside Git. Selected pages and tables were transcribed or corrected by hand. Some words and notation marks in faint or dense scans still need proofreading against the printed copy. Selected historical illustrations are represented by descriptions.
+
+Two misplaced duplicate sheets are available by sheet number and link to their correct reading positions. Sequential navigation skips the duplicate copies.
+
+Vazirmatn is distributed under the [SIL Open Font License 1.1](fonts/Vazirmatn-OFL.txt).
