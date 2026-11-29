@@ -379,6 +379,11 @@
     }
   }
 
+  function fermata(parent, x, y) {
+    stroke(parent, `M${x - 8} ${y}q8 -12 16 0`, 1.45);
+    circle(parent, x, y - 1, 1.7);
+  }
+
   function rest(parent, x, bottom, duration, event) {
     const y = bottom - finite(event.restStep, 4) * 5;
     const scale = event.grace ? 0.72 : 1;
@@ -397,10 +402,18 @@
       }
     }
     for (let dot = 0; dot < finite(event.dots, 0) && dot < 3; dot++) circle(g, 9 + dot * 5, -3, 1.6);
+    if (event.articulation === "fermata") fermata(parent, x, bottom - 49);
   }
 
   function pitchedEvent(parent, event, x, bottom, activeClef, forcedStem) {
     const duration = durationFor(event);
+    if (event.measureRepeat) {
+      const middle = bottom - 20;
+      segment(parent, x - 13, middle + 8, x + 13, middle - 8, 2.4);
+      circle(parent, x - 7, middle - 5, 1.65);
+      circle(parent, x + 7, middle + 5, 1.65);
+      return null;
+    }
     if (event.rest) {
       rest(parent, x, bottom, duration, event);
       return null;
@@ -455,8 +468,7 @@
         segment(parent, x - 4.5, artY, x + 4.5, artY, 1.6);
         break;
       case "fermata":
-        stroke(parent, `M${x - 8} ${artY}q8 -12 16 0`, 1.45);
-        circle(parent, x, artY - 1, 1.7);
+        fermata(parent, x, artY);
         break;
     }
     if (event.arpeggio) {
@@ -467,7 +479,13 @@
       svgText(parent, x, y + 4, "tr", { "font-size": 17, "font-family": "Georgia, serif", "font-style": "italic", "font-weight": 700 });
       if (event.ornament === "trill-line") wave(parent, x + 9, y, x + 35, y, 7, 2.5);
     }
-    if (event.text) {
+    if (event.ornament === "turn") {
+      const y = Math.min(bottom - 56, bottom - upper * 5 - 24);
+      const g = svgNode(parent, "g", {transform: `translate(${x} ${y})`});
+      stroke(g, "M-10-2C-9-7-3-7 0 0S8 7 10 2M-10-2C-10 4-4 7 0 0S8-7 10 2", 1.4);
+      if (event.ornamentAccidental) accidental(parent, x, y + 13, event.ornamentAccidental, 0.62);
+    }
+    if (event.text && !(event.ornament === "turn" && event.text.startsWith("𝆗"))) {
       const labelPosition = {
         above: bottom - 60,
         below: bottom + 25,

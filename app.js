@@ -104,27 +104,6 @@ function snippetFor(text, words) {
   return (start ? "…" : "") + flat.slice(start, end).trim() + (end < flat.length ? "…" : "");
 }
 
-function exportTable(block) {
-  const headers = block.headers || [];
-  const rows = block.rows || [];
-  const rowText = (row) => "| " + row.map((value) =>
-    String(value ?? "").replace(/[\r\n]+/g, " ").replace(/\|/g, "\\|")
-  ).join(" | ") + " |";
-  const body = headers.length
-    ? [rowText(headers), rowText(headers.map(() => "---")), ...rows.map(rowText)].join("\n")
-    : rows.map((row) => row.join(" · ")).join("\n");
-  return [block.label, body].filter(Boolean).join("\n\n");
-}
-
-function exportBlock(block) {
-  if (block.type === "table") return exportTable(block);
-  if (block.type === "score" || block.type === "diagram") {
-    const fallback = block.type === "score" ? "نمونهٔ نت‌نویسی در نسخهٔ وب" : "شکل در نسخهٔ وب";
-    return "[" + (block.label || fallback) + "]";
-  }
-  return (block.type === "heading" ? "#### " : "") + (block.text || "");
-}
-
 function initialize() {
   const chapters = (book?.chapters || []).filter((chapter) =>
     Array.isArray(chapter.sections) && chapter.sections.length);
@@ -372,33 +351,8 @@ function initialize() {
     $("search-results").replaceChildren(results);
   }
 
-  function downloadText() {
-    const parts = ["# " + book.title, book.author || ""];
-    for (const chapter of chapters) {
-      parts.push("## " + chapter.title);
-      for (const section of chapter.sections) {
-        if (chapter.title !== section.title) parts.push("### " + section.title);
-        for (const [index, block] of (section.blocks || []).entries()) {
-          if (index === 0 && block.type === "heading" && normalize(block.text) === normalize(section.title)) continue;
-          const value = exportBlock(block);
-          if (value) parts.push(value);
-        }
-      }
-    }
-
-    const blob = new Blob([parts.filter(Boolean).join("\n\n"), "\n"], {type: "text/markdown;charset=utf-8"});
-    const url = URL.createObjectURL(blob);
-    const link = element("a");
-    link.href = url;
-    link.download = "music-theory-sections.md";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
   $("book-title").textContent = book.title;
   $("book-author").textContent = book.author || "";
-  $("text-download").hidden = false;
-  $("text-download").addEventListener("click", downloadText);
 
   $("contents-toggle").addEventListener("click", () => {
     setContentsOpen(!$("sidebar").classList.contains("is-open"));

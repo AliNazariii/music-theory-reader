@@ -117,7 +117,6 @@ a { color: inherit; }
   background: var(--paper);
   border-color: #d8d3c3;
 }
-.button.ghost { border-color: #d8d3c3; }
 .button:hover:not(:disabled) { background: var(--accent-pale); }
 .button:disabled { cursor: default; color: #777468; opacity: 0.65; }
 

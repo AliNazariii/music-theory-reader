@@ -32,3 +32,24 @@
 .music-example .music-label {
   font-family: inherit;
 }
+
+.score-chart {
+  margin-block: 1.5rem;
+  overflow-x: auto;
+}
+
+.score-chart table {
+  min-inline-size: 100%;
+  border-collapse: collapse;
+  border-block-end: 1px solid var(--line);
+}
+
+.score-chart th, .score-chart td {
+  padding: .4rem .65rem;
+  border-block-start: 1px solid var(--line);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.score-chart caption { padding-block-end: .5rem; }
+.score-chart .music-example { margin: 0; }

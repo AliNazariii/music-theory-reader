@@ -338,12 +338,99 @@
     return figure;
   }
 
+  function schematic(block) {
+    const width = cap(numeric(block.width, 620), 120, 1250);
+    const height = cap(numeric(block.height, 160), 32, 800);
+    const {figure, svg} = illustration(block, "نمودار آموزشی", width, height, block.wide === true);
+    function arrow(from, to, color) {
+      const angle = Math.atan2(to[1] - from[1], to[0] - from[0]);
+      const size = 7;
+      const sides = [-0.55, 0.55].map((offset) => [
+        to[0] - size * Math.cos(angle + offset), to[1] - size * Math.sin(angle + offset),
+      ]);
+      svgNode(svg, "polygon", {points: [to, ...sides].map((point) => point.join(",")).join(" "), fill: color});
+    }
+    for (const feature of block.elements || []) {
+      const color = feature.accent ? accent : (feature.muted ? muted : ink);
+      const thickness = cap(numeric(feature.thickness, 1.3), 0.5, 6);
+      const dashed = feature.dashed ? {"stroke-dasharray": "4 4"} : {};
+      switch (feature.type) {
+        case "line": {
+          const {x1, y1, x2, y2} = feature;
+          svgNode(svg, "line", {x1, y1, x2, y2, stroke: color, "stroke-width": thickness, ...dashed});
+          if (feature.arrow) arrow([x1, y1], [x2, y2], color);
+          if (feature.arrow === "both") arrow([x2, y2], [x1, y1], color);
+          break;
+        }
+        case "curve": {
+          const {from, control, to} = feature;
+          if (!Array.isArray(from) || !Array.isArray(control) || !Array.isArray(to)) break;
+          const through = feature.control2;
+          const middle = Array.isArray(through) ? `C${control.join(" ")} ${through.join(" ")}` : "Q" + control.join(" ");
+          svgNode(svg, "path", {d: `M${from.join(" ")}${middle} ${to.join(" ")}`,
+            fill: "none", stroke: color, "stroke-width": thickness, ...dashed});
+          if (feature.arrow) arrow(through || control, to, color);
+          if (feature.arrow === "both") arrow(control, from, color);
+          break;
+        }
+        case "text":
+          label(svg, feature.x, feature.y, feature.text, {
+            "text-anchor": feature.anchor || "middle", "font-size": cap(numeric(feature.size, 13), 8, 40), fill: color,
+          });
+          break;
+        case "dot":
+        case "circle":
+          svgNode(svg, "circle", {cx: feature.x, cy: feature.y, r: cap(numeric(feature.r, 3), 1, 80),
+            fill: feature.type === "dot" ? color : "none", stroke: color, "stroke-width": thickness});
+          break;
+        case "rect":
+          rect(svg, feature.x, feature.y, feature.width, feature.height, {fill: "none", stroke: color, "stroke-width": thickness});
+          break;
+      }
+    }
+    return figure;
+  }
+
+  function scoreChart(block) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "score-chart";
+    if (block.label) wrapper.setAttribute("aria-label", block.label);
+    const table = document.createElement("table");
+    wrapper.append(table);
+    const caption = table.createCaption();
+    caption.textContent = block.label || "مقایسهٔ نمونه‌های نت‌نویسی";
+    if (block.headers?.length) {
+      const row = table.createTHead().insertRow();
+      for (const value of block.headers) {
+        const head = document.createElement("th");
+        head.scope = "col";
+        head.textContent = value;
+        row.append(head);
+      }
+    }
+    const body = table.createTBody();
+    for (const values of block.rows || []) {
+      const row = body.insertRow();
+      for (const value of values) {
+        const cell = row.insertCell();
+        if (value?.type === "score") {
+          const figure = window.renderMusicExample(value);
+          if (figure) cell.append(figure);
+        } else {
+          cell.textContent = value?.text || value || "";
+        }
+      }
+    }
+    return wrapper;
+  }
+
   const constructions = {
     wave: waveform, piano, metronome, "staff-layout": staffLayout,
     "pitch-sequence": pitchSequence, "ledger-comparison": ledgerComparison,
     "staff-explanation": staffExplanation, "historical-values": historicalValues,
+    schematic, "score-chart": scoreChart,
   };
   window.renderMusicDiagram = (block) => Object.hasOwn(constructions, block.kind)
     ? constructions[block.kind](block)
-    : null;
+    : window.renderLateDiagram?.(block) || null;
 })();
