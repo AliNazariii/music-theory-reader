@@ -71864,35 +71864,25 @@ window.MUSIC_THEORY_BOOK = {
             },
             {
               "type": "score",
-              "label": "ادامهٔ نمونهٔ تکرار یک یا دو میزان",
+              "label": "شکل ۱۹۵ ج. تکرار یک گروه دومیزانی",
               "staves": [
                 {
-                  "clef": "none",
+                  "clef": "treble",
                   "measures": [
                     {
                       "events": [
                         {
-                          "staffPosition": 1,
-                          "duration": 8,
-                          "stem": "down"
-                        }
-                      ],
-                      "barline": "single"
-                    },
-                    {
-                      "events": [
-                        {
-                          "staffPosition": 0,
+                          "pitch": "C5",
                           "duration": 8,
                           "stem": "down"
                         },
                         {
-                          "staffPosition": 1,
+                          "pitch": "D5",
                           "duration": 4,
                           "stem": "down"
                         },
                         {
-                          "staffPosition": 0,
+                          "pitch": "C5",
                           "duration": 8,
                           "stem": "down"
                         }
@@ -71902,12 +71892,41 @@ window.MUSIC_THEORY_BOOK = {
                     {
                       "events": [
                         {
-                          "duration": 1,
-                          "measureRepeat": true
+                          "pitch": "B4",
+                          "duration": 8,
+                          "stem": "down"
+                        },
+                        {
+                          "pitch": "C5",
+                          "duration": 4,
+                          "stem": "down"
+                        },
+                        {
+                          "pitch": "B4",
+                          "duration": 8,
+                          "stem": "down"
                         }
                       ],
                       "barline": "single"
+                    },
+                    {
+                      "events": [
+                        {
+                          "duration": 2,
+                          "measureRepeat": 2
+                        }
+                      ],
+                      "barline": "single",
+                      "label": "تکرار دو میزان"
+                    },
+                    {
+                      "events": [],
+                      "barline": "none"
                     }
+                  ],
+                  "time": [
+                    2,
+                    4
                   ]
                 }
               ],

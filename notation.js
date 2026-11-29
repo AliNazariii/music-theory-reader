@@ -409,9 +409,12 @@
     const duration = durationFor(event);
     if (event.measureRepeat) {
       const middle = bottom - 20;
-      segment(parent, x - 13, middle + 8, x + 13, middle - 8, 2.4);
-      circle(parent, x - 7, middle - 5, 1.65);
-      circle(parent, x + 7, middle + 5, 1.65);
+      const pair = event.measureRepeat === 2;
+      for (const offset of pair ? [-3, 3] : [0]) {
+        segment(parent, x - 12 + offset, middle + 8, x + 12 + offset, middle - 8, 2.4);
+      }
+      circle(parent, x - (pair ? 10 : 7), middle - 5, 1.65);
+      circle(parent, x + (pair ? 10 : 7), middle + 5, 1.65);
       return null;
     }
     if (event.rest) {
