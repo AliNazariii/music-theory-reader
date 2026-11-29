@@ -5,21 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#f8f6f0">
-  <meta name="description" content="نسخهٔ وبِ کتاب تئوری موسیقی با فهرست فصل‌ها، متن جست‌وجوپذیر و نت‌های روی خط حامل.">
-  <title>تئوری موسیقی</title>
+  <meta name="description" content="کتاب تئوری بنیادی موسیقی، با متن پیوستهٔ هر بخش، جست‌وجو و نمونه‌های نت‌نویسی.">
+  <title>تئوری بنیادی موسیقی</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="notation.css">
   <script defer src="book.js"></script>
+  <script defer src="diagrams.js"></script>
+  <script defer src="notation.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#reading">پرش به صفحهٔ کتاب</a>
+  <a class="skip-link" href="#reading">پرش به متن کتاب</a>
 
   <header class="masthead">
     <div class="masthead-inner">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">♪</span>
         <div class="brand-type">
-          <span id="book-title">تئوری موسیقی</span>
+          <span id="book-title">تئوری بنیادی موسیقی</span>
           <span id="book-author" class="brand-author"></span>
         </div>
       </div>
@@ -54,37 +57,19 @@
     </aside>
 
     <main id="reading" class="reader" tabindex="-1">
-      <div id="bookmark-bar" class="reader-toolbar" hidden>
-        <div class="reader-context">
-          <span id="current-chapter" class="context-chapter"></span>
-          <span id="page-position" class="context-position"></span>
-        </div>
-        <form id="jump-form" class="jump-form">
-          <label for="page-input">برو به برگهٔ</label>
-          <input id="page-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="4" required>
-          <button class="button secondary jump-button" type="submit">برو</button>
-          <p id="jump-error" role="alert" hidden></p>
-        </form>
-      </div>
-
-      <article id="page" class="paper" aria-labelledby="page-heading">
+      <article class="paper" aria-labelledby="section-heading">
         <header class="paper-header">
-          <p id="page-kicker" class="page-kicker"></p>
-          <h1 id="page-heading" tabindex="-1">در حال آماده‌کردن صفحه‌ها</h1>
+          <p id="chapter-context" class="chapter-context"></p>
+          <h1 id="section-heading" tabindex="-1">در حال بارگذاری کتاب</h1>
         </header>
-        <div id="page-content" class="page-content"></div>
-        <p id="ocr-note" class="ocr-note" hidden>بعضی واژه‌های این برگه به بازخوانی نیاز دارند.</p>
+        <div id="section-content" class="section-content"></div>
+        <p id="ocr-note" class="ocr-note" hidden>بعضی واژه‌های این بخش به بازخوانی نیاز دارند.</p>
       </article>
 
-      <nav id="pagination" class="pagination" aria-label="ورق زدن کتاب" hidden>
-        <button id="previous-page" class="button secondary page-button" type="button"><span class="chevron previous-chevron" aria-hidden="true"></span>صفحهٔ قبل</button>
-        <span id="footer-position" class="footer-position"></span>
-        <button id="next-page" class="button secondary page-button" type="button">صفحهٔ بعد<span class="chevron next-chevron" aria-hidden="true"></span></button>
-      </nav>
-      <p id="reader-announcer" class="sr-only" aria-live="polite"></p>
+      <nav id="continuation" class="continuation" aria-label="ادامهٔ کتاب" hidden></nav>
     </main>
   </div>
 
-  <noscript>نمایش صفحه‌ها به جاوااسکریپت نیاز دارد.</noscript>
+  <noscript>نمایش کتاب به جاوااسکریپت نیاز دارد.</noscript>
 </body>
 </html>

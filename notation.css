@@ -1,0 +1,34 @@
+.music-example {
+  margin: 1.7rem 0;
+  min-inline-size: 0;
+  color: var(--text, currentColor);
+}
+
+.music-viewport {
+  overflow: auto;
+  direction: ltr;
+  text-align: start;
+  overscroll-behavior-inline: contain;
+}
+
+.music-viewport svg {
+  display: block;
+  inline-size: var(--music-width, 100%);
+  block-size: auto;
+  flex: none;
+  margin-inline: auto;
+}
+
+.music-viewport:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.music-example figcaption {
+  margin-block-start: .45rem;
+  font-size: .86rem;
+}
+
+.music-example .music-label {
+  font-family: inherit;
+}

@@ -1,27 +1,28 @@
 # The Basic Theory of Music
 
-A Persian, right-to-left reader for the second edition of *The Basic Theory of Music* by Parviz Mansouri. It follows the book's 12 chapters and printed table of contents, with 317 scan-sheet positions and references to the original print pagination.
+A Persian reader for the second edition of *The Basic Theory of Music* by Parviz Mansouri. The reader follows the book’s chapter and section hierarchy. Each section opens as one continuous article with its text, tables, and musical examples together.
+
+[Open the live reader on GitHub Pages](https://alinazariii.github.io/music-theory-reader/).
 
 ## Read locally
 
-Open `index.html` in your browser. You can also serve the repository root with Python and visit `http://localhost:8000`.
+Open `index.html` in your browser, or serve the repository root and visit `http://localhost:8000`.
 
 ```sh
 python3 -m http.server 8000
 ```
 
-Use the chapter and section index, full-text search, or the sheet-number field to navigate. The reader remembers the last sheet in your browser. On smaller screens, expand notation examples for a closer look. The **دریافت متن** button downloads the page-by-page transcription as Markdown.
+Use the chapter index or search to go directly to a section. The reader remembers the last section in your browser. **دریافت متن** exports the text as Markdown organized by chapter and section.
+
+## Content and notation
+
+- `book.js` stores section content, tables, and structured music data.
+- `notation.js` draws staves and musical symbols from clefs, pitches or staff positions, durations, rests, accidentals, and other notation data. `diagrams.js` draws explanatory charts from parameters.
+- The source PDF and source images are kept outside Git. The reader uses generated SVG elements for notation and diagrams.
+- Selected teaching examples were transcribed by hand. Other scores were recognized with Audiveris and require proofreading. Examples with no usable transcription are marked for review. Some historical illustrations are described in the text, and selected diagrams remain to be redrawn.
+
+Vazirmatn is distributed under the [SIL Open Font License 1.1](fonts/Vazirmatn-OFL.txt).
 
 ## GitHub Pages
 
-Open the [live reader](https://alinazariii.github.io/music-theory-reader/).
-
-The app is a static website. The GitHub Pages publishing source is the root of the `main` branch. All asset paths are relative so the reader works under a repository-specific Pages URL.
-
-## About the transcription
-
-`book.js` contains the page text, chapter index, text tables, and vector data for musical examples and diagrams. The source PDF and page images are kept outside Git. Selected pages and tables were transcribed or corrected by hand. Some words and notation marks in faint or dense scans still need proofreading against the printed copy. Selected historical illustrations are represented by descriptions.
-
-Two misplaced duplicate sheets are available by sheet number and link to their correct reading positions. Sequential navigation skips the duplicate copies.
-
-Vazirmatn is distributed under the [SIL Open Font License 1.1](fonts/Vazirmatn-OFL.txt).
+GitHub Pages serves the root of the `main` branch. All asset paths are relative, and the site has no build step.

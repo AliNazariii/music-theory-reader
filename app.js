@@ -3,7 +3,6 @@
 const book = window.MUSIC_THEORY_BOOK;
 const $ = (id) => document.getElementById(id);
 const faNumber = new Intl.NumberFormat("fa-IR", {useGrouping: false});
-const svgNamespace = "http://www.w3.org/2000/svg";
 const arabicDigits = "٠١٢٣٤٥٦٧٨٩";
 const persianDigits = "۰۱۲۳۴۵۶۷۸۹";
 
@@ -14,29 +13,12 @@ function element(tag, className, text) {
   return node;
 }
 
-function svgElement(tag, attributes) {
-  const node = document.createElementNS(svgNamespace, tag);
-  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
-  return node;
-}
-
-function localDigits(value) {
-  return String(value).replace(/[0-9٠-٩]/g, (digit) => {
-    const index = arabicDigits.indexOf(digit);
-    return persianDigits[index === -1 ? Number(digit) : index];
-  });
-}
-
-function latinDigits(value) {
-  return String(value)
-    .replace(/[۰-۹]/g, (digit) => persianDigits.indexOf(digit))
-    .replace(/[٠-٩]/g, (digit) => arabicDigits.indexOf(digit));
-}
-
 function normalize(value) {
-  return latinDigits(value)
+  return String(value)
     .normalize("NFKC")
-    .replace(/ي|ى/g, "ی")
+    .replace(/[۰-۹]/g, (digit) => persianDigits.indexOf(digit))
+    .replace(/[٠-٩]/g, (digit) => arabicDigits.indexOf(digit))
+    .replace(/[يى]/g, "ی")
     .replace(/ك/g, "ک")
     .replace(/[أإٱآ]/g, "ا")
     .replace(/[ۀة]/g, "ه")
@@ -46,55 +28,21 @@ function normalize(value) {
     .toLowerCase();
 }
 
-function pageURL(number) {
-  return "#page=" + number;
+function sectionURL(id) {
+  return "#section=" + encodeURIComponent(id);
 }
 
-function pageFromURL() {
-  const match = /^#page=(\d+)$/.exec(window.location.hash);
-  return match ? Number(match[1]) : null;
+function sectionFromURL() {
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  const legacy = params.get("page");
+  return params.get("section") || (legacy && Object.hasOwn(book.legacy || {}, legacy) ? book.legacy[legacy] : null);
 }
 
-function figureNode(block) {
-  const width = Number(block.width);
-  const height = Number(block.height);
-  if (!(width > 0 && height > 0 && Number.isFinite(width) && Number.isFinite(height))) return null;
-
-  const figure = element("figure", "book-figure");
-  const label = block.label || (block.kind === "staff" ? "نمونهٔ نت‌نویسی روی خط حامل" : "شکل کتاب");
-  figure.style.setProperty("--figure-width", Math.min(width, 720) + "px");
-  const viewport = element("div", "figure-viewport");
-  const svg = svgElement("svg", {viewBox: "0 0 " + width + " " + height, role: "img", "aria-label": label});
-  for (const line of block.lines || []) {
-    const [x1, y1, x2, y2, stroke] = line;
-    svg.append(svgElement("line", {x1, y1, x2, y2, stroke: "currentColor", "stroke-width": stroke ?? 1}));
-  }
-  if (block.path) svg.append(svgElement("path", {d: block.path, "fill-rule": "evenodd"}));
-  viewport.append(svg);
-  figure.append(viewport);
-  if (block.label && block.showLabel) {
-    const caption = element("figcaption", "caption figure-caption", block.label);
-    caption.dir = "auto";
-    figure.append(caption);
-  }
-  if (width > 350) {
-    const zoom = element("button", "button text-button figure-zoom", "بزرگ‌نمایی");
-    zoom.type = "button";
-    zoom.setAttribute("aria-pressed", "false");
-    zoom.addEventListener("click", () => {
-      const expanded = figure.classList.toggle("is-zoomed");
-      zoom.setAttribute("aria-pressed", String(expanded));
-      if (expanded) {
-        viewport.tabIndex = 0;
-        viewport.setAttribute("aria-label", label);
-      } else {
-        viewport.removeAttribute("tabindex");
-        viewport.removeAttribute("aria-label");
-      }
-    });
-    figure.append(zoom);
-  }
-  return figure;
+function sectionLink(text, id, className) {
+  const link = element("a", className, text);
+  link.href = sectionURL(id);
+  link.dataset.section = id;
+  return link;
 }
 
 function tableNode(block) {
@@ -128,7 +76,7 @@ function tableNode(block) {
 }
 
 function blockNode(block) {
-  if (block.type === "figure") return figureNode(block);
+  if (block.type === "score" || block.type === "diagram") return window.renderMusicExample?.(block);
   if (block.type === "table") return tableNode(block);
   if (!block.text) return null;
   const node = block.type === "heading"
@@ -138,65 +86,79 @@ function blockNode(block) {
   return node;
 }
 
-function pageLink(text, page, className) {
-  const link = element("a", className, text);
-  link.href = pageURL(page);
-  link.dataset.page = page;
-  return link;
+function searchableText(block) {
+  if (block.type === "table") {
+    return [block.label, block.headers?.join(" "), ...(block.rows || []).map((row) => row.join(" "))]
+      .filter(Boolean).join(" ");
+  }
+  return typeof block.text === "string" ? block.text : typeof block.label === "string" ? block.label : "";
 }
 
 function snippetFor(text, words) {
-  const flatText = text.replace(/\s+/g, " ").trim();
-  const firstWord = words.find((word) => normalize(flatText).includes(word));
-  const index = firstWord ? normalize(flatText).indexOf(firstWord) : 0;
-  const start = Math.max(0, index - 32);
-  const end = Math.min(flatText.length, start + 118);
-  return (start > 0 ? "…" : "") + flatText.slice(start, end).trim() + (end < flatText.length ? "…" : "");
+  const flat = text.replace(/\s+/g, " ").trim();
+  const normalized = normalize(flat);
+  const firstWord = words.find((word) => normalized.includes(word));
+  const index = firstWord ? normalized.indexOf(firstWord) : 0;
+  const start = Math.max(0, index - 31);
+  const end = Math.min(flat.length, start + 116);
+  return (start ? "…" : "") + flat.slice(start, end).trim() + (end < flat.length ? "…" : "");
+}
+
+function exportTable(block) {
+  const headers = block.headers || [];
+  const rows = block.rows || [];
+  const rowText = (row) => "| " + row.map((value) =>
+    String(value ?? "").replace(/[\r\n]+/g, " ").replace(/\|/g, "\\|")
+  ).join(" | ") + " |";
+  const body = headers.length
+    ? [rowText(headers), rowText(headers.map(() => "---")), ...rows.map(rowText)].join("\n")
+    : rows.map((row) => row.join(" · ")).join("\n");
+  return [block.label, body].filter(Boolean).join("\n\n");
+}
+
+function exportBlock(block) {
+  if (block.type === "table") return exportTable(block);
+  if (block.type === "score" || block.type === "diagram") {
+    const fallback = block.type === "score" ? "نمونهٔ نت‌نویسی در نسخهٔ وب" : "شکل در نسخهٔ وب";
+    return "[" + (block.label || fallback) + "]";
+  }
+  return (block.type === "heading" ? "#### " : "") + (block.text || "");
 }
 
 function initialize() {
-  if (!book || !Array.isArray(book.pages) || book.pages.length === 0) {
-    $("page-heading").textContent = "محتوای کتاب بارگذاری نشد";
-    $("page-content").append(element("p", "", "فایل دادهٔ کتاب باید در پوشهٔ برنامه باشد."));
+  const chapters = (book?.chapters || []).filter((chapter) =>
+    Array.isArray(chapter.sections) && chapter.sections.length);
+  const records = chapters.flatMap((chapter) => chapter.sections.map((section) => ({chapter, section})));
+
+  if (!records.length) {
+    $("section-heading").textContent = "محتوای کتاب بارگذاری نشد";
+    $("section-content").append(element("p", "", "فایل دادهٔ کتاب باید در پوشهٔ برنامه باشد."));
     $("sidebar").hidden = true;
     $("contents-toggle").hidden = true;
     return;
   }
 
-  const pages = [...book.pages].sort((a, b) => a.number - b.number);
-  const pageByNumber = new Map(pages.map((page) => [page.number, page]));
-  const chapters = book.chapters || [];
-  const pageLinks = [];
-  const totalPages = pages.length;
-  const firstPage = pages[0].number;
-  const lastPage = pages[totalPages - 1].number;
-  const storageKey = "music-theory-reader:" + (book.id || book.title || "current");
-  const pageFormatter = (number) => "برگهٔ " + faNumber.format(number);
-  let currentPage;
-  let activeRecord;
-  let searchTimer;
+  const byID = new Map(records.map((record, index) => [record.section.id, {...record, index}]));
+  const contentLinks = new Map();
+  const storageKey = "music-theory-reader:sections:" + book.title;
+  let current;
   let searchIndex;
-  let previousNumber;
-  let nextNumber;
+  let searchTimer;
 
-  function readSavedPage() {
+  function getSavedSection() {
     try {
-      return Number(localStorage.getItem(storageKey));
+      return localStorage.getItem(storageKey);
     } catch {
       return null;
     }
   }
 
-  function savePage(number) {
+  function saveSection(id) {
     try {
-      localStorage.setItem(storageKey, number);
+      localStorage.setItem(storageKey, id);
     } catch {
       // Reading still works when storage is unavailable.
     }
-  }
-
-  function chapterFor(number) {
-    return chapters.findLast((chapter) => chapter.start <= number && number <= chapter.end);
   }
 
   function setContentsOpen(open) {
@@ -204,178 +166,169 @@ function initialize() {
     $("contents-toggle").setAttribute("aria-expanded", String(open));
   }
 
-  function setChapterOpen(record, open) {
-    if (!record.toggle) return;
-    record.toggle.setAttribute("aria-expanded", String(open));
-    record.sections.hidden = !open;
+  function setChapterOpen(group, open) {
+    group.toggle.setAttribute("aria-expanded", String(open));
+    group.list.hidden = !open;
   }
 
   function buildContents() {
-    const group = document.createDocumentFragment();
-    chapters.forEach((chapter, index) => {
+    const fragment = document.createDocumentFragment();
+    for (const chapter of chapters) {
       const item = element("div", "chapter");
-      const row = element("div", "chapter-row");
-      const chapterLink = pageLink(chapter.title, chapter.start, "chapter-link");
-      const bookPage = pageByNumber.get(chapter.start);
-      const sectionRecords = [];
-      chapterLink.append(element("span", "chapter-page", localDigits(bookPage?.printed ?? chapter.start)));
-      row.append(chapterLink);
-      item.append(row);
+      const titleRow = element("div", "chapter-row");
+      const firstSection = chapter.sections[0];
+      const chapterLink = sectionLink(chapter.title, firstSection.id, "chapter-link");
+      const group = {item, links: new Map(), chapterLink};
 
-      const entries = chapter.sections || [];
-      let toggle;
-      let sections;
-      if (entries.length) {
-        toggle = element("button", "chapter-expand");
+      titleRow.append(chapterLink);
+      item.append(titleRow);
+      if (chapter.sections.length !== 1 || chapter.title !== firstSection.title) {
+        const toggle = element("button", "chapter-expand");
+        const list = element("ul", "sections");
+        list.id = "sections-" + chapter.id;
         toggle.type = "button";
         toggle.setAttribute("aria-label", "زیرعنوان‌های " + chapter.title);
-        toggle.setAttribute("aria-controls", "sections-" + index);
-        toggle.setAttribute("aria-expanded", "false");
-        toggle.append(element("span", "chevron"));
-        toggle.firstElementChild.setAttribute("aria-hidden", "true");
+        toggle.setAttribute("aria-controls", list.id);
+        const chevron = element("span", "chevron");
+        chevron.setAttribute("aria-hidden", "true");
+        toggle.append(chevron);
+        group.toggle = toggle;
+        group.list = list;
+        toggle.addEventListener("click", () => setChapterOpen(group, list.hidden));
 
-        sections = element("ul", "sections");
-        sections.id = "sections-" + index;
-        sections.hidden = true;
-        for (const section of entries) {
-          const listItem = element("li");
-          const sectionLink = pageLink(section.title, section.page, "section-link");
-          sectionLink.dataset.heading = section.heading || section.title;
-          sectionRecords.push({section, link: sectionLink});
-          listItem.append(sectionLink);
-          sections.append(listItem);
+        for (const section of chapter.sections) {
+          const row = element("li");
+          const link = sectionLink(section.title, section.id, "section-link");
+          if (section.lang === "en") {
+            link.dir = "ltr";
+            link.lang = "en";
+          }
+          row.append(link);
+          list.append(row);
+          group.links.set(section.id, link);
         }
-        row.append(toggle);
-        item.append(sections);
+        titleRow.append(toggle);
+        item.append(list);
+        setChapterOpen(group, false);
+      } else {
+        group.links.set(firstSection.id, chapterLink);
       }
 
-      const record = {chapter, item, toggle, sections, chapterLink, sectionRecords};
-      toggle?.addEventListener("click", () => setChapterOpen(record, sections.hidden));
-      pageLinks.push(record);
-      group.append(item);
-    });
-    $("chapter-list").replaceChildren(group);
+      contentLinks.set(chapter.id, group);
+      fragment.append(item);
+    }
+    $("chapter-list").replaceChildren(fragment);
   }
 
-  function highlightPosition(chapter) {
-    for (const record of pageLinks) {
-      const isActive = record.chapter === chapter;
-      record.item.classList.toggle("current-chapter", isActive);
-      if (isActive && activeRecord !== record) setChapterOpen(record, true);
-      if (isActive) activeRecord = record;
-
-      if (isActive) record.chapterLink.setAttribute("aria-current", "location");
-      else record.chapterLink.removeAttribute("aria-current");
-
-      const section = record.sectionRecords.findLast((entry) => entry.section.page <= currentPage.number);
-      for (const entry of record.sectionRecords) {
-        if (isActive && section === entry) entry.link.setAttribute("aria-current", "location");
-        else entry.link.removeAttribute("aria-current");
+  function highlightPosition() {
+    for (const [id, group] of contentLinks) {
+      const active = id === current.chapter.id;
+      group.item.classList.toggle("current-chapter", active);
+      for (const [sectionID, link] of group.links) {
+        if (active && sectionID === current.section.id) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
       }
     }
+    const active = contentLinks.get(current.chapter.id);
+    if (active.toggle) setChapterOpen(active, true);
   }
 
-  function adjacentPage(index, direction) {
-    for (let at = index + direction; at >= 0 && at < totalPages; at += direction) {
-      if (!pages[at].duplicateOf) return pages[at].number;
+  function renderContinuation() {
+    const nav = $("continuation");
+    const following = records[current.index + 1];
+    nav.hidden = !following;
+    if (!following) {
+      nav.replaceChildren();
+      return;
     }
-    return null;
+    const link = sectionLink("", following.section.id, "continuation-link");
+    const label = element("span", "continuation-label", "ادامهٔ کتاب");
+    const title = element("span", "continuation-title", following.section.title);
+    if (following.section.lang === "en") {
+      title.dir = "ltr";
+      title.lang = "en";
+    }
+    link.append(label, title);
+    nav.replaceChildren(link);
   }
 
-  function renderPage(number) {
-    currentPage = pageByNumber.get(number);
-    const chapter = chapterFor(number);
-    const position = pages.indexOf(currentPage);
-    const blocks = currentPage.blocks || [];
-    const printed = currentPage.printed;
-    const pageTitle = currentPage.title || (chapter?.start === number ? chapter.title : pageFormatter(number));
-    const pageLanguage = currentPage.lang === "en" ? "en" : "fa";
-    const pageDirection = pageLanguage === "en" ? "ltr" : "rtl";
+  function renderSection(record) {
+    current = record;
+    const {chapter, section} = current;
+    const language = section.lang === "en" ? "en" : "fa";
+    const heading = $("section-heading");
+    const content = $("section-content");
 
-    $("current-chapter").textContent = chapter?.title || book.title;
-    $("page-position").textContent = pageFormatter(number) + " از " + faNumber.format(lastPage);
-    $("footer-position").textContent = faNumber.format(number) + " از " + faNumber.format(lastPage);
-    $("page-kicker").textContent = printed == null ? "" : "صفحهٔ چاپی " + localDigits(printed);
-    $("page-heading").textContent = pageTitle;
-    $("page-heading").lang = currentPage.title ? pageLanguage : "fa";
-    $("page-heading").dir = currentPage.title ? pageDirection : "rtl";
-    $("page-content").lang = pageLanguage;
-    $("page-content").dir = pageDirection;
-    $("ocr-note").hidden = !(Number.isFinite(currentPage.ocrConfidence) && currentPage.ocrConfidence < 65 && !currentPage.blank);
-    $("page-input").value = faNumber.format(number);
-    clearJumpError();
+    $("chapter-context").textContent = chapter.title === section.title ? "" : chapter.title;
+    heading.textContent = section.title;
+    heading.lang = language;
+    heading.dir = language === "en" ? "ltr" : "rtl";
+    content.lang = language;
+    content.dir = heading.dir;
+    const nested = (section.children || []).map((id) => byID.get(id)?.section).filter(Boolean);
+    const blocks = nested.length ? nested.flatMap((subsection) => [
+      {type: "heading", text: subsection.title},
+      ...subsection.blocks,
+    ]) : section.blocks || [];
+    const review = $("ocr-note");
+    const hasRecognizedNotation = blocks.some((block) => block.type === "score" && block.source === "omr");
+    review.hidden = !hasRecognizedNotation;
+    if (hasRecognizedNotation) review.textContent = "نمونه‌های نت‌خوانی ماشینی در این بخش به بازبینی نیاز دارند.";
 
-    const content = document.createDocumentFragment();
-    if (currentPage.duplicateOf && pageByNumber.has(currentPage.duplicateOf)) {
-      const notice = element("p", "duplicate-notice", "این برگه در فایل کتاب تکرار شده است. ");
-      const target = currentPage.duplicateOf;
-      notice.append(pageLink("برگهٔ " + faNumber.format(target) + " را در ترتیب اصلی ببینید", target));
-      content.append(notice);
-    }
-    for (const block of blocks) {
+    const fragment = document.createDocumentFragment();
+    for (const [index, block] of blocks.entries()) {
+      if (index === 0 && block.type === "heading" && normalize(block.text) === normalize(section.title)) continue;
       const node = blockNode(block);
-      if (node && !(block.type === "heading" && content.childElementCount === 0 &&
-        normalize(block.text) === normalize(pageTitle))) content.append(node);
+      if (node) {
+        node.id = "section-block-" + index;
+        fragment.append(node);
+      }
     }
-    if (!content.childElementCount && !currentPage.titleOnly) {
-      const message = currentPage.blank ? "این برگه در کتاب خالی است." : "متنی برای این برگه ثبت نشده است.";
-      const notice = element("p", "page-empty", message);
+    if (!fragment.childElementCount) {
+      const notice = element("p", "section-empty", "متنی برای این بخش ثبت نشده است.");
       notice.lang = "fa";
       notice.dir = "rtl";
-      content.append(notice);
+      fragment.append(notice);
     }
-    $("page-content").replaceChildren(content);
+    content.replaceChildren(fragment);
 
-    previousNumber = adjacentPage(position, -1);
-    nextNumber = adjacentPage(position, 1);
-    $("previous-page").disabled = previousNumber === null;
-    $("next-page").disabled = nextNumber === null;
-    $("reader-announcer").textContent = pageFormatter(number);
-    document.title = pageTitle === book.title ? book.title : pageTitle + " | " + book.title;
-    highlightPosition(chapter);
-    savePage(number);
+    document.title = section.title === book.title ? book.title : section.title + " | " + book.title;
+    highlightPosition();
+    renderContinuation();
+    saveSection(section.id);
   }
 
-  function navigate(number, {focus = true, heading, replace = false} = {}) {
-    if (!pageByNumber.has(number)) return;
-    if (pageFromURL() !== number) {
-      if (replace) history.replaceState(null, "", pageURL(number));
-      else history.pushState(null, "", pageURL(number));
+  function navigate(id, {focus = true, block, replace = false} = {}) {
+    const record = byID.get(id);
+    if (!record) return;
+    const url = sectionURL(id);
+    if (window.location.hash !== url) {
+      if (replace) history.replaceState(null, "", url);
+      else history.pushState(null, "", url);
     }
-    if (currentPage?.number !== number) renderPage(number);
-    if (focus) {
-      setContentsOpen(false);
-      const sectionHeading = heading && [...$("page-content").querySelectorAll("h2")]
-        .find((node) => normalize(node.textContent) === normalize(heading));
-      if (sectionHeading) {
-        sectionHeading.tabIndex = -1;
-        sectionHeading.focus({preventScroll: true});
-        sectionHeading.scrollIntoView({block: "start"});
-      } else {
-        window.scrollTo(0, 0);
-        $("page-heading").focus({preventScroll: true});
-      }
+    if (current !== record) renderSection(record);
+    if (!focus) return;
+
+    setContentsOpen(false);
+    const match = block === undefined ? null : $("section-block-" + block);
+    if (match) {
+      match.tabIndex = -1;
+      match.focus({preventScroll: true});
+      match.scrollIntoView({block: "start"});
+    } else {
+      window.scrollTo(0, 0);
+      $("section-heading").focus({preventScroll: true});
     }
   }
 
-  function clearJumpError() {
-    $("jump-error").hidden = true;
-    $("page-input").removeAttribute("aria-invalid");
-  }
-
-  function prepareSearch() {
-    return pages.filter((page) => !page.duplicateOf).map((page) => {
-      const original = [page.title];
-      for (const block of page.blocks || []) {
-        if (block.text) original.push(block.text);
-        if (block.type === "table") {
-          if (block.label) original.push(block.label);
-          if (block.headers?.length) original.push(block.headers.join(" "));
-          for (const row of block.rows || []) original.push(row.join(" "));
-        }
-      }
-      const terms = original.filter(Boolean);
-      return {page, original: terms, text: normalize(terms.join(" "))};
+  function buildSearchIndex() {
+    return records.map((record) => {
+      const blocks = (record.section.blocks || []).map((block, index) => {
+        const text = searchableText(block);
+        return {index, text, key: normalize(text)};
+      }).filter(({key}) => key);
+      const title = normalize(record.section.title + " " + record.chapter.title);
+      return {record, blocks, key: [title, ...blocks.map((block) => block.key)].join(" ")};
     });
   }
 
@@ -388,89 +341,72 @@ function initialize() {
       return;
     }
 
-    searchIndex ||= prepareSearch();
+    searchIndex ||= buildSearchIndex();
     const words = query.split(" ");
-    const matches = searchIndex.filter(({text}) => words.every((word) => text.includes(word)));
     const results = document.createDocumentFragment();
-    for (const {page, original} of matches) {
-      const candidate = original.find((text) => words.every((word) => normalize(text).includes(word))) ||
-        original.find((text) => words.some((word) => normalize(text).includes(word))) || original[0] || "";
-      const label = pageFormatter(page.number) + (page.title ? " · " + page.title : "");
-      const link = pageLink("", page.number);
-      link.append(element("span", "result-title", label), element("span", "result-snippet", snippetFor(candidate, words)));
+    let count = 0;
+    for (const {record, key, blocks} of searchIndex) {
+      if (!words.every((word) => key.includes(word))) continue;
+      const {chapter, section} = record;
+      const best = blocks.find((block) => words.every((word) => block.key.includes(word)))
+        || blocks.find((block) => words.some((word) => block.key.includes(word)));
+      const link = sectionLink("", section.id);
+      const title = element("span", "result-title", section.title);
+      title.dir = "auto";
+      if (section.lang === "en") title.lang = "en";
+      link.append(title);
+      if (section.title !== chapter.title) link.append(element("span", "result-context", chapter.title));
+      if (best) {
+        link.dataset.block = best.index;
+        const snippet = element("span", "result-snippet", snippetFor(best.text, words));
+        snippet.dir = "auto";
+        link.append(snippet);
+      }
       const item = element("li", "search-result");
       item.append(link);
       results.append(item);
+      count += 1;
     }
 
-    $("search-status").textContent = matches.length
-      ? faNumber.format(matches.length) + " برگه پیدا شد"
-      : "نتیجه‌ای پیدا نشد.";
+    $("search-status").textContent = count ? faNumber.format(count) + " بخش پیدا شد" : "نتیجه‌ای پیدا نشد.";
     $("search-results").replaceChildren(results);
   }
 
   function downloadText() {
-    const headers = ["# " + book.title, book.author || ""];
-    const documents = pages.map((page) => {
-      const lines = ["## " + pageFormatter(page.number)];
-      if (page.printed != null) lines.push("صفحهٔ چاپی " + localDigits(page.printed));
-      if (page.title) lines.push("### " + page.title);
-      if (page.duplicateOf) lines.push("برگهٔ تکراری. " + pageFormatter(page.duplicateOf) + " را نیز ببینید.");
-      for (const block of page.blocks || []) {
-        if (block.type === "figure") lines.push("[" + (block.label || "شکل در نسخهٔ وب") + "]");
-        else if (block.type === "table") {
-          if (block.label) lines.push(block.label);
-          const rowText = (row) => "| " + row.map((value) => String(value ?? "").replace(/[\r\n]+/g, " ").replace(/\|/g, "\\|")).join(" | ") + " |";
-          const rows = block.rows || [];
-          if (block.headers?.length) {
-            lines.push([rowText(block.headers), rowText(block.headers.map(() => "---")), ...rows.map(rowText)].join("\n"));
-          } else {
-            lines.push(rows.map((row) => row.join(" · ")).join("\n"));
-          }
+    const parts = ["# " + book.title, book.author || ""];
+    for (const chapter of chapters) {
+      parts.push("## " + chapter.title);
+      for (const section of chapter.sections) {
+        if (chapter.title !== section.title) parts.push("### " + section.title);
+        for (const [index, block] of (section.blocks || []).entries()) {
+          if (index === 0 && block.type === "heading" && normalize(block.text) === normalize(section.title)) continue;
+          const value = exportBlock(block);
+          if (value) parts.push(value);
         }
-        else if (block.text) lines.push((block.type === "heading" ? "#### " : "") + block.text);
       }
-      return lines.join("\n\n");
-    });
-    const blob = new Blob([headers.join("\n\n"), "\n\n", documents.join("\n\n---\n\n"), "\n"],
-      {type: "text/markdown;charset=utf-8"});
+    }
+
+    const blob = new Blob([parts.filter(Boolean).join("\n\n"), "\n"], {type: "text/markdown;charset=utf-8"});
     const url = URL.createObjectURL(blob);
     const link = element("a");
     link.href = url;
-    link.download = "music-theory-pages.md";
+    link.download = "music-theory-sections.md";
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   $("book-title").textContent = book.title;
   $("book-author").textContent = book.author || "";
-  $("bookmark-bar").hidden = false;
-  $("pagination").hidden = false;
   $("text-download").hidden = false;
   $("text-download").addEventListener("click", downloadText);
 
   $("contents-toggle").addEventListener("click", () => {
-    const open = !$("sidebar").classList.contains("is-open");
-    setContentsOpen(open);
+    setContentsOpen(!$("sidebar").classList.contains("is-open"));
   });
-
-  $("jump-form").addEventListener("submit", (event) => {
+  document.querySelector(".skip-link").addEventListener("click", (event) => {
     event.preventDefault();
-    const value = latinDigits($("page-input").value).trim();
-    const target = /^\d+$/.test(value) ? Number(value) : null;
-    if (pageByNumber.has(target)) {
-      navigate(target);
-      return;
-    }
-    $("jump-error").textContent = "شماره‌ای از " + faNumber.format(firstPage) + " تا " + faNumber.format(lastPage) + " وارد کنید.";
-    $("jump-error").hidden = false;
-    $("page-input").setAttribute("aria-invalid", "true");
-    $("page-input").focus();
+    $("reading").focus();
   });
-  $("page-input").addEventListener("input", clearJumpError);
-
-  $("previous-page").addEventListener("click", () => navigate(previousNumber));
-  $("next-page").addEventListener("click", () => navigate(nextNumber));
   $("search-form").addEventListener("submit", (event) => {
     event.preventDefault();
     clearTimeout(searchTimer);
@@ -488,40 +424,31 @@ function initialize() {
   });
 
   document.addEventListener("click", (event) => {
-    const link = event.target.closest("a[data-page]");
+    const link = event.target.closest("a[data-section]");
     if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    navigate(Number(link.dataset.page), {heading: link.dataset.heading});
+    navigate(link.dataset.section, {block: link.dataset.block});
   });
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && $("sidebar").classList.contains("is-open")) {
       setContentsOpen(false);
       $("contents-toggle").focus();
-      return;
-    }
-    if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey ||
-      event.target.closest("input, textarea, select, [contenteditable], .book-figure, .table-viewport")) return;
-    if (event.key === "ArrowLeft" && nextNumber !== null && currentPage) {
-      event.preventDefault();
-      navigate(nextNumber);
-    }
-    if (event.key === "ArrowRight" && previousNumber !== null && currentPage) {
-      event.preventDefault();
-      navigate(previousNumber);
     }
   });
 
   function restoreHistory() {
-    const number = pageFromURL();
-    if (number && number !== currentPage.number) navigate(number);
+    const id = sectionFromURL();
+    if (id && (id !== current.section.id || window.location.hash !== sectionURL(id))) {
+      navigate(id, {replace: true});
+    }
   }
   window.addEventListener("hashchange", restoreHistory);
   window.addEventListener("popstate", restoreHistory);
 
   buildContents();
-  const initialPage = [pageFromURL(), readSavedPage(), firstPage].find((number) => pageByNumber.has(number));
-  navigate(initialPage, {focus: false, replace: true});
+  const initial = [sectionFromURL(), getSavedSection(), records[0].section.id].find((id) => byID.has(id));
+  navigate(initial, {focus: false, replace: true});
 }
 
 initialize();
