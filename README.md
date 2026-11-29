@@ -14,6 +14,8 @@ Use the chapter and section index, full-text search, or the sheet-number field t
 
 ## GitHub Pages
 
+Open the [live reader](https://alinazariii.github.io/music-theory-reader/).
+
 The app is a static website. The GitHub Pages publishing source is the root of the `main` branch. All asset paths are relative so the reader works under a repository-specific Pages URL.
 
 ## About the transcription
