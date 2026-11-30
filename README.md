@@ -25,7 +25,7 @@ The excerpt from the first movement of Beethoven’s *Pathétique* uses [Noctave
 
 Vazirmatn is distributed under the [SIL Open Font License 1.1](fonts/Vazirmatn-OFL.txt).
 
-The treble-clef SVG uses the Bravura 1.392 glyph outline. [Bravura release](https://github.com/steinbergmedia/bravura/releases/tag/bravura-1.392) · [SIL Open Font License 1.1](fonts/Bravura-OFL.txt)
+The G, F, and C clefs use Bravura 1.392 glyph outlines in both scores and diagrams. [Bravura release](https://github.com/steinbergmedia/bravura/releases/tag/bravura-1.392) · [SIL Open Font License 1.1](fonts/Bravura-OFL.txt)
 
 ## GitHub Pages
 

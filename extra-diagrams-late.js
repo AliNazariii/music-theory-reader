@@ -61,28 +61,12 @@
     return {figure, svg};
   }
 
-  function clef(parent, x, y, type, scale = 1) {
-    if (type === "treble") return window.drawGClef(parent, x, y, 10 * scale);
-    const g = node(parent, "g", {transform: `translate(${x} ${y}) scale(${scale})`});
-    if (type === "bass") {
-      stroke(g, "M1 0C-2-10 14-12 19-2C23 8 14 19 4 24", ink, 3.1);
-      for (const [cx, cy, r] of [[2,0,4],[26,-5,2],[26,5,2]]) {
-        node(g, "circle", {cx, cy, r, fill: ink});
-      }
-    } else if (type === "alto") {
-      line(g, 0, -19, 0, 19, ink, 4);
-      line(g, 5, -19, 5, 19, ink, 1.4);
-      stroke(g, "M9-18C27-25 26-6 16-7Q11-7 9 0Q11 7 16 7C26 6 27 25 9 18", ink, 4);
-      for (const cy of [-8,8]) node(g, "circle", {cx: 27, cy, r: 1.9, fill: ink});
-    }
-  }
-
   function clefGuide(block) {
     const {figure, svg} = frame(block, 274, 157);
     const bottom = block.direction === "ascending";
     const x = 137;
     const y = 75;
-    clef(svg, x, y, "treble", 1.25);
+    window.drawClefGlyph(svg, "treble", x, y, 12.5);
     const startX = bottom ? x + 12 : x + 3;
     const startY = bottom ? y + 24 : y + 4;
     arrow(svg, 86, startY, startX - 4, startY);
@@ -94,7 +78,7 @@
 
   function clefOrigin(block) {
     const {figure, svg} = frame(block, 495, 128);
-    clef(svg, 53, 74, "treble", 0.94);
+    window.drawClefGlyph(svg, "treble", 53, 74, 9.4);
     const cursive = node(svg, "g", {transform: "translate(189 55)"});
     stroke(cursive, "M9 7C-5 30-10 47 10 47C28 45 34 23 16 17C0 9-5-13 5-20C15-27 15-6 9 7C2 22 23 37 22 56", ink, 2);
     const transitional = node(svg, "g", {transform: "translate(337 56)"});
@@ -107,7 +91,8 @@
     const {figure, svg} = frame(block, 684, 302, true);
     const left = 106;
     const right = 548;
-    const yAt = (index) => 275 - index * 25;
+    const lineSpacing = 25;
+    const yAt = (index) => 275 - index * lineSpacing;
     for (const [index, name] of block.lineNames.entries()) {
       const y = yAt(index);
       line(svg, left, y, right, y, ink, 1.15);
@@ -116,7 +101,7 @@
       label(svg, 73, y - 5, index + 1, {"font-size": 10});
     }
     for (const [index, name] of block.spaceNames.entries()) {
-      const y = yAt(index) - 12.5;
+      const y = yAt(index) - lineSpacing / 2;
       arrow(svg, right + 57, y, right, y, ink, 6);
       label(svg, right + 79, y + 4, name);
       label(svg, right + 29, y - 5, index + 1, {"font-size": 10});
@@ -126,7 +111,7 @@
     for (const anchor of block.anchors) {
       const y = yAt(anchor.line - 1);
       const clefX = anchor.kind === "alto" ? 160 : 207;
-      clef(svg, clefX, y, anchor.kind, anchor.kind === "treble" ? 1.25 : 0.85);
+      window.drawClefGlyph(svg, anchor.kind, clefX, y, lineSpacing / 2);
       line(svg, 269, y, 407, y, accent, 2);
       node(svg, "rect", {x: 408, y: y - 12, width: 119, height: 24, fill: paper});
       label(svg, 466, y + 5, anchor.label, {fill: accent, "font-size": 14});

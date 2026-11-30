@@ -4,28 +4,65 @@
   const ns = "http://www.w3.org/2000/svg";
   const lineStep = 10;
   const smuflStaffSpace = 250;
-  const gClefAscent = 1098;
-  // Bravura 1.392 gClef (U+E050), © 2021 Steinberg Media Technologies GmbH.
+  // Bravura 1.392 clef outlines, © 2021 Steinberg Media Technologies GmbH.
   // Distributed under fonts/Bravura-OFL.txt.
-  const gClefOutline = `
-    M376 415 C374 427 376 428 382 434 C490 535 572 662 572 815 C572 902 548 988 507 1048
-    C492 1070 466 1098 455 1098 C441 1098 410 1072 390 1050 C316 968 292 843 292 739
-    C292 681 299 616 306 575 C308 563 309 561 297 551 C153 432 0 289 0 87
-    C0 -87 119 -252 364 -252 C387 -252 413 -250 433 -246 C444 -244 446 -243 448 -255
-    C460 -322 475 -409 475 -456 C475 -604 375 -622 316 -622 C262 -622 236 -606 236 -593
-    C236 -586 245 -583 268 -576 C299 -567 335 -540 335 -482 C335 -427 300 -380 239 -380
-    C172 -380 132 -433 132 -495 C132 -560 171 -658 322 -658 C389 -658 519 -628 519 -458
-    C519 -401 501 -306 490 -244 C488 -232 489 -233 503 -227 C604 -187 671 -102 671 11
-    C671 139 577 252 430 252 C404 252 404 252 401 270 Z
-    M470 943 C503 943 530 916 530 861 C530 750 435 660 356 591 C349 585 345 586 343 599
-    C339 625 337 659 337 691 C337 847 409 943 470 943 Z
-    M361 262 C364 243 364 244 346 238 C258 208 201 129 201 44 C201 -46 248 -110 316 -133
-    C324 -136 336 -139 343 -139 C351 -139 355 -134 355 -128 C355 -121 347 -118 340 -115
-    C298 -97 268 -54 268 -8 C268 49 307 92 368 109 C384 113 386 112 388 101 L438 -197
-    C440 -208 439 -208 424 -211 C408 -214 388 -216 368 -216 C193 -216 80 -119 80 20
-    C80 79 90 158 173 252 C233 319 279 356 326 394 C336 402 338 401 340 390 Z
-    M430 103 C428 115 429 118 441 117 C522 110 589 42 589 -46 C589 -109 551 -160 495 -188
-    C483 -194 481 -194 479 -182 Z`;
+  const clefGlyphs = {
+    treble: {
+      symbol: "g-clef", referenceStep: 32, ascent: 1098, // U+E050, G4
+      outline: `
+        M376 415 C374 427 376 428 382 434 C490 535 572 662 572 815 C572 902 548 988 507 1048
+        C492 1070 466 1098 455 1098 C441 1098 410 1072 390 1050 C316 968 292 843 292 739
+        C292 681 299 616 306 575 C308 563 309 561 297 551 C153 432 0 289 0 87
+        C0 -87 119 -252 364 -252 C387 -252 413 -250 433 -246 C444 -244 446 -243 448 -255
+        C460 -322 475 -409 475 -456 C475 -604 375 -622 316 -622 C262 -622 236 -606 236 -593
+        C236 -586 245 -583 268 -576 C299 -567 335 -540 335 -482 C335 -427 300 -380 239 -380
+        C172 -380 132 -433 132 -495 C132 -560 171 -658 322 -658 C389 -658 519 -628 519 -458
+        C519 -401 501 -306 490 -244 C488 -232 489 -233 503 -227 C604 -187 671 -102 671 11
+        C671 139 577 252 430 252 C404 252 404 252 401 270 Z
+        M470 943 C503 943 530 916 530 861 C530 750 435 660 356 591 C349 585 345 586 343 599
+        C339 625 337 659 337 691 C337 847 409 943 470 943 Z
+        M361 262 C364 243 364 244 346 238 C258 208 201 129 201 44 C201 -46 248 -110 316 -133
+        C324 -136 336 -139 343 -139 C351 -139 355 -134 355 -128 C355 -121 347 -118 340 -115
+        C298 -97 268 -54 268 -8 C268 49 307 92 368 109 C384 113 386 112 388 101 L438 -197
+        C440 -208 439 -208 424 -211 C408 -214 388 -216 368 -216 C193 -216 80 -119 80 20
+        C80 79 90 158 173 252 C233 319 279 356 326 394 C336 402 338 401 340 390 Z
+        M430 103 C428 115 429 118 441 117 C522 110 589 42 589 -46 C589 -109 551 -160 495 -188
+        C483 -194 481 -194 479 -182 Z`
+    },
+    bass: {
+      symbol: "f-clef", referenceStep: 24, ascent: 262, // U+E062, F3
+      outline: `
+        M252 262 C78 262 0 135 0 39 C0 -41 42 -110 123 -110 C186 -110 229 -66 229 -4
+        C229 60 182 100 133 100 C106 100 96 93 83 93 C70 93 67 101 67 111 C67 151 127 224 229 224
+        C335 224 381 120 381 -37 C381 -316 243 -472 10 -605 C1 -610 -5 -615 -5 -623
+        C-5 -629 -1 -635 8 -635 C13 -635 19 -633 25 -630 C271 -510 531 -332 531 -28
+        C531 146 425 262 252 262 Z
+        M629 180 C598 180 574 156 574 125 C574 94 598 70 629 70 C660 70 684 94 684 125
+        C684 156 660 180 629 180 Z
+        M630 -71 C599 -71 576 -94 576 -125 C576 -156 599 -179 630 -179 C661 -179 684 -156 684 -125
+        C684 -94 661 -71 630 -71 Z`
+    },
+    alto: {
+      symbol: "c-clef", referenceStep: 28, ascent: 506, // U+E05C, C4
+      outline: `
+        M230 482 C230 496 223 503 209 503 L208 503 C194 503 187 496 187 482
+        L187 -482 C187 -496 194 -503 208 -503 L209 -503 C223 -503 230 -496 230 -482 L230 -44
+        C230 -36 235 -37 239 -38 C265 -45 307 -71 328 -184 C331 -200 337 -209 347 -209
+        C358 -209 363 -199 368 -182 C381 -138 404 -89 475 -89 C540 -89 558 -153 558 -284
+        C558 -415 535 -474 452 -474 C438 -474 367 -468 367 -447 C367 -442 383 -436 394 -432
+        C414 -425 434 -405 434 -367 C434 -323 405 -298 366 -298 C323 -298 289 -327 289 -380
+        C289 -443 344 -506 463 -506 C627 -506 699 -391 699 -287 C699 -149 623 -53 490 -53
+        C461 -53 442 -58 429 -62 C419 -65 409 -67 400 -61 C386 -52 364 -20 364 0
+        C364 20 386 52 400 61 C409 67 419 65 429 62 C442 58 461 53 490 53 C623 53 699 149 699 287
+        C699 391 627 506 463 506 C344 506 289 443 289 380 C289 327 323 298 366 298
+        C405 298 434 323 434 367 C434 405 414 425 394 432 C383 436 367 442 367 447
+        C367 468 438 474 452 474 C535 474 558 415 558 284 C558 153 540 89 475 89
+        C404 89 381 138 368 182 C363 199 358 209 347 209 C337 209 331 200 328 184
+        C307 71 265 45 239 38 C235 37 230 36 230 44 Z
+        M21 503 C7 503 0 496 0 482 L0 -482 C0 -496 7 -503 21 -503 L107 -503
+        C121 -503 128 -496 128 -482 L128 482 C128 496 121 503 107 503 Z`
+    }
+  };
   const bottomStep = { treble: 30, bass: 18, "bass-baritone": 20, alto: 24, tenor: 22, mezzo: 26, soprano: 28, none: 30 };
   const pitchName = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
   const fifths = {
@@ -131,19 +168,19 @@
   function clefBottom(value) {
     const [family, line] = value.split(":");
     if (!line) return bottomStep[value];
-    const note = { treble: 32, bass: 24, alto: 28 }[family];
-    return note - (Number(line) - 1) * 2;
+    return clefGlyphs[family].referenceStep - (Number(line) - 1) * 2;
   }
 
-  function trebleClefOffset(step) {
-    return (32 - step) * lineStep / 2;
+  function clefOffset(value) {
+    return (clefGlyphs[clefFamily(value)].referenceStep - clefBottom(value)) * lineStep / 2;
   }
 
-  function drawGClef(parent, x, y, staffSpace = lineStep) {
+  function drawClefGlyph(parent, family, x, y, staffSpace = lineStep) {
+    const { outline, symbol } = clefGlyphs[family];
     const scale = staffSpace / smuflStaffSpace;
     return svgNode(parent, "path", {
-      d: gClefOutline, transform: `translate(${x} ${y}) scale(${scale} ${-scale})`,
-      fill: "currentColor", "data-symbol": "g-clef"
+      d: outline, transform: `translate(${x} ${y}) scale(${scale} ${-scale})`,
+      fill: "currentColor", "data-symbol": symbol
     });
   }
 
@@ -155,27 +192,6 @@
     if (step < -20 || step > 28) return null;
     const marked = pitch[2].toLowerCase();
     return { step, accidental: marked === "x" ? "##" : marked };
-  }
-
-  function clef(parent, x, y, kind) {
-    const family = clefFamily(kind);
-    const step = clefBottom(kind);
-    if (family === "treble") {
-      drawGClef(parent, x, y - trebleClefOffset(step));
-    } else if (family === "bass") {
-      const g = svgNode(parent, "g", { transform: `translate(${x} ${y - (24 - step) * 5})` });
-      curve(g, "M0 5C-2-4 6-8 12-7C21-6 24 2 21 10C18 18 10 23 1 24C10 21 14 14 15 7C16 0 13-4 8-4C5-4 3-2 3 1C8-1 10 5 6 8C3 10 1 8 0 5Z", { fill: "currentColor" });
-      circle(g, 25, -5, 2.1);
-      circle(g, 25, 5, 2.1);
-    } else if (family === "alto") {
-      const reference = y - (28 - step) * 5;
-      const g = svgNode(parent, "g", { transform: `translate(${x} ${reference})` });
-      segment(g, 0, y - reference - 40, 0, y - reference, 4.8);
-      segment(g, 5, y - reference - 40, 5, y - reference, 1.3);
-      stroke(g, "M10-19C22-22 26-12 17-8C12-6 10-4 9 0C10 4 12 6 17 8C26 12 22 22 10 19", 2.4);
-      circle(g, 17, -13, 3);
-      circle(g, 17, 13, 3);
-    }
   }
 
   function accidental(parent, x, y, type, scale = 1) {
@@ -254,7 +270,7 @@
   function prefix(parent, x, bottom, attributes) {
     const { clef: signatureClef, time } = attributes;
     if (signatureClef && signatureClef !== "none") {
-      clef(parent, x, bottom, signatureClef);
+      drawClefGlyph(parent, clefFamily(signatureClef), x, bottom - clefOffset(signatureClef));
       x += 37;
     }
     const keySpace = keySignatureWidth(attributes);
@@ -720,8 +736,8 @@
       }
       const clefAscent = Math.max(0, ...measures.map((measure) => {
         const clef = measure.rows[index].attrs.clef;
-        if (!clef || clefFamily(clef) !== "treble") return 0;
-        return trebleClefOffset(clefBottom(clef)) + gClefAscent * lineStep / smuflStaffSpace;
+        if (!clef || clef === "none") return 0;
+        return clefOffset(clef) + clefGlyphs[clefFamily(clef)].ascent * lineStep / smuflStaffSpace;
       }));
       y = Math.max(y + Math.max(0, highest - 9) * 5, Math.ceil(clefAscent) + 4);
       const bottom = y;
@@ -897,6 +913,6 @@
     return figure;
   }
 
-  window.drawGClef = drawGClef;
+  window.drawClefGlyph = drawClefGlyph;
   window.renderMusicExample = (block) => block.type === "diagram" ? window.renderMusicDiagram?.(block) : makeScore(block);
 })();
