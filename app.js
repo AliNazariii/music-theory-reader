@@ -47,42 +47,111 @@ function sectionLink(text, id, className) {
 
 function tableNode(block) {
   const table = element("table");
+  if (block.direction === "ltr") table.dir = "ltr";
+  const headers = block.headers || [];
+  const rows = block.rows || [];
+  const groupRows = new Set(block.groupRows);
+  const columns = Math.max(headers.length, ...rows.map((row) => row.length), 1);
   if (block.label) table.append(element("caption", "", block.label));
-  if (block.headers?.length) {
+  if (headers.length) {
     const row = table.createTHead().insertRow();
-    for (const value of block.headers) {
+    for (const value of headers) {
       const cell = element("th", "", value);
       cell.scope = "col";
       cell.dir = "auto";
       row.append(cell);
     }
   }
-  const body = table.createTBody();
-  for (const values of block.rows || []) {
+  let body = table.createTBody();
+  for (const [rowIndex, values] of rows.entries()) {
+    const startsGroup = groupRows.has(rowIndex);
+    if (startsGroup && rowIndex > 0) body = table.createTBody();
     const row = body.insertRow();
-    for (const value of values) {
-      const cell = row.insertCell();
+    if (startsGroup) row.className = "table-group";
+    for (const [index, value] of values.entries()) {
+      const rowHeader = block.rowHeaders && index === 0;
+      const cell = element(rowHeader ? "th" : "td");
+      if (rowHeader) cell.scope = startsGroup ? "rowgroup" : "row";
       cell.dir = "auto";
-      cell.textContent = value ?? "";
+      readingText(cell, value ?? "");
+      row.append(cell);
     }
   }
   const viewport = element("div", "table-viewport");
   viewport.append(table);
-  if (block.headers?.length > 6) {
+  table.style.setProperty("--columns", columns);
+  if (columns >= 5) {
     viewport.tabIndex = 0;
+    viewport.setAttribute("role", "region");
     viewport.setAttribute("aria-label", block.label || "جدول کتاب");
   }
   return viewport;
 }
 
+function readingText(node, text) {
+  const content = String(text);
+  const stackedNumbers = /[۰-۹0-9]+(?:[⁄∶][۰-۹0-9]+)+/g;
+  let end = 0;
+  for (const match of content.matchAll(stackedNumbers)) {
+    node.append(content.slice(end, match.index));
+    const figuredBass = match[0].includes("∶");
+    const separator = figuredBass ? "∶" : "⁄";
+    const numbers = match[0].split(separator);
+    const inline = element("span", figuredBass ? "reading-stack" : "reading-stack reading-fraction");
+    inline.setAttribute("role", "math");
+    inline.setAttribute("aria-label", numbers.join(figuredBass ? "، " : " روی "));
+    for (const [index, number] of numbers.entries()) {
+      if (index > 0) inline.append(element("span", "sr-only", separator));
+      inline.append(element("span", "", number));
+    }
+    node.append(inline);
+    end = match.index + match[0].length;
+  }
+  node.append(content.slice(end));
+}
+
 function blockNode(block) {
   if (block.type === "score" || block.type === "diagram") return window.renderMusicExample?.(block);
   if (block.type === "table") return tableNode(block);
+  if (block.type === "list") {
+    const ordered = Number.isInteger(block.start);
+    const list = element(ordered ? "ol" : "ul", "book-points");
+    if (ordered) list.start = block.start;
+    for (const value of block.items) {
+      const item = element("li");
+      item.dir = "auto";
+      readingText(item, value);
+      list.append(item);
+    }
+    return list;
+  }
+  if (block.type === "verse") {
+    const verse = element("blockquote", "book-verse");
+    verse.lang = block.lang;
+    verse.dir = "auto";
+    for (const [prefix, text] of block.lines) {
+      const line = element("p");
+      line.append(element("strong", "", prefix), text);
+      verse.append(line);
+    }
+    return verse;
+  }
   if (!block.text) return null;
+  if (block.type === "note") {
+    const note = element("aside", "book-note");
+    note.setAttribute("role", "note");
+    if (block.kind === "footnote") note.classList.add("book-footnote");
+    if (block.label) note.append(element("p", "book-note-label", block.label));
+    const body = element("p");
+    readingText(body, block.text);
+    note.append(body);
+    return note;
+  }
   const node = block.type === "heading"
-    ? element("h2", "", block.text)
-    : element("p", block.type === "caption" ? "caption" : "", block.text);
-  node.dir = "auto";
+    ? element("h2")
+    : element("p", block.type === "caption" ? "caption" : "");
+  node.dir = block.direction || "auto";
+  readingText(node, block.text);
   return node;
 }
 
@@ -91,6 +160,9 @@ function searchableText(block) {
     return [block.label, block.headers?.join(" "), ...(block.rows || []).map((row) => row.join(" "))]
       .filter(Boolean).join(" ");
   }
+  if (block.type === "list") return block.items.join(" ");
+  if (block.type === "verse") return block.lines.map((line) => line.join("")).join(" ");
+  if (block.type === "note" && block.label) return block.label + " " + block.text;
   return typeof block.text === "string" ? block.text : typeof block.label === "string" ? block.label : "";
 }
 
@@ -291,7 +363,7 @@ function initialize() {
     setContentsOpen(false);
     const match = block === undefined ? null : $("section-block-" + block);
     if (match) {
-      match.tabIndex = -1;
+      if (!match.hasAttribute("tabindex")) match.tabIndex = -1;
       match.focus({preventScroll: true});
       match.scrollIntoView({block: "start"});
     } else {

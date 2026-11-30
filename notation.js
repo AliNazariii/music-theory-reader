@@ -199,13 +199,14 @@
     if (type === "#") {
       stroke(g, "M-2-9V8M3-11V6", 1.3);
       stroke(g, "M-5-3L5-6M-5 3L5 0", 2.4);
-    } else if (type === "b" || type === "bb") {
+    } else if (type === "b" || type === "bb" || type === "marked-flat") {
       const flat = "M-2-13V6C3 4 7 0 4-3C2-5-1-2-2 0M-2 5C4 1 4-2 2-2C0-2-1 0-2 1";
       stroke(g, flat, 1.35);
       if (type === "bb") {
         const duplicate = svgNode(g, "g", { transform: "translate(-6 0)" });
         stroke(duplicate, flat, 1.35);
       }
+      if (type === "marked-flat") stroke(g, "M-5-9L2-12", 1.35);
     } else if (type === "n" || type === "natural") {
       stroke(g, "M-3-10V5L3 2V-4L-3-1M3 2V9", 1.55);
     } else if (type === "##") {
@@ -213,8 +214,10 @@
       for (const dx of [-4, 4]) for (const dy of [-4, 4]) {
         svgNode(g, "rect", { x: dx - 1.3, y: dy - 1.3, width: 2.6, height: 2.6, fill: "currentColor" });
       }
-    } else if (type === "koron" || type === "sori") {
-      svgText(g, 0, 4, type === "koron" ? "𝄳" : "𝄲", { "font-size": 16 });
+    } else if (type === "koron") {
+      stroke(g, "M-2 9V-12Q0-8 6-6Q3-2-2-1", 1.45);
+    } else if (type === "sori") {
+      svgText(g, 0, 4, "𝄲", { "font-size": 16 });
     } else {
       g.remove();
     }
@@ -541,9 +544,11 @@
         above: bottom - 60,
         below: bottom + 25,
         "head-above": bottom - upper * 5 - 9,
-        "head-below": bottom - lower * 5 + 15
+        "head-below": bottom - lower * 5 + 15,
+        "head-right": bottom - upper * 5 + 4
       };
-      svgText(parent, x, labelPosition[event.textPosition] ?? labelPosition.below, event.text, {
+      const labelX = event.textPosition === "head-right" ? x + 17 : x;
+      svgText(parent, labelX, labelPosition[event.textPosition] ?? labelPosition.below, event.text, {
         class: "music-label", "font-size": 11
       });
     }
@@ -644,6 +649,19 @@
         if (note) singleStem(parent, note);
       }
       if (!note) continue;
+      if (event.tuplet) memory.tuplet = note;
+      if (event.tupletEnd && memory.tuplet) {
+        const first = memory.tuplet;
+        const count = first.event.tuplet;
+        const middle = (first.x + note.x) / 2;
+        const above = first.direction > 0;
+        const y = above ? Math.min(first.endY, note.endY) - 8 : Math.max(first.endY, note.endY) + 13;
+        if (count === 2 && above) {
+          stroke(parent, `M${first.x - 3} ${y - 4}Q${middle} ${y - 19} ${note.x + 3} ${y - 4}`, 1.15);
+        }
+        svgText(parent, middle, y, count, { class: "music-label", "font-size": 11 });
+        memory.tuplet = null;
+      }
       if (memory.glissando) {
         const prior = memory.glissando;
         const start = prior.x + 11;

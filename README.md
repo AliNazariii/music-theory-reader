@@ -16,7 +16,7 @@ Use the chapter index or search to go directly to a section. The reader remember
 
 ## Content and notation
 
-- `book.js` stores section content, tables, and structured music data.
+- `book.js` stores the lesson text, reference tables, footnotes, exercises, and structured music data.
 - `notation.js` draws staves and musical symbols from clefs, pitches or staff positions, durations, rests, accidentals, and other notation data. `diagrams.js` draws explanatory charts from parameters.
 - The source PDF and source images are kept outside Git. The reader uses generated SVG elements for notation and diagrams.
 - Selected examples and the string staves in the Scheherazade excerpt were transcribed by hand. Machine-recognized notation is marked for proofreading. Historical manuscript facsimiles are described in the text.
