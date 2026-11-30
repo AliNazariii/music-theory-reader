@@ -1,6 +1,6 @@
 # The Basic Theory of Music
 
-A Persian reader for the second edition of *The Basic Theory of Music* by Parviz Mansouri. The reader follows the book’s chapter and section hierarchy. Each section opens as one continuous article with its text, tables, and musical examples together.
+A Persian reader for the second edition of *The Basic Theory of Music* by Parviz Mansouri. The reader follows the chapter and section hierarchy of the book’s instructional and reference material. Each section opens as one continuous article with its text, tables, and musical examples together.
 
 [Open the live reader on GitHub Pages](https://alinazariii.github.io/music-theory-reader/).
 
@@ -24,6 +24,8 @@ Use the chapter index or search to go directly to a section. The reader remember
 The excerpt from the first movement of Beethoven’s *Pathétique* uses [Noctave’s CC0 MusicXML engraving](https://noctavepiano.com/en/sheet-music/beethoven-pathetique-1/), based on Chris Sawer’s Mutopia transcription. The excerpt follows the passage shown in the book. The two editions number its measures differently.
 
 Vazirmatn is distributed under the [SIL Open Font License 1.1](fonts/Vazirmatn-OFL.txt).
+
+The treble-clef SVG uses the Bravura 1.392 glyph outline. [Bravura release](https://github.com/steinbergmedia/bravura/releases/tag/bravura-1.392) · [SIL Open Font License 1.1](fonts/Bravura-OFL.txt)
 
 ## GitHub Pages
 

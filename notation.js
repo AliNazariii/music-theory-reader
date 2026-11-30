@@ -3,6 +3,29 @@
 
   const ns = "http://www.w3.org/2000/svg";
   const lineStep = 10;
+  const smuflStaffSpace = 250;
+  const gClefAscent = 1098;
+  // Bravura 1.392 gClef (U+E050), © 2021 Steinberg Media Technologies GmbH.
+  // Distributed under fonts/Bravura-OFL.txt.
+  const gClefOutline = `
+    M376 415 C374 427 376 428 382 434 C490 535 572 662 572 815 C572 902 548 988 507 1048
+    C492 1070 466 1098 455 1098 C441 1098 410 1072 390 1050 C316 968 292 843 292 739
+    C292 681 299 616 306 575 C308 563 309 561 297 551 C153 432 0 289 0 87
+    C0 -87 119 -252 364 -252 C387 -252 413 -250 433 -246 C444 -244 446 -243 448 -255
+    C460 -322 475 -409 475 -456 C475 -604 375 -622 316 -622 C262 -622 236 -606 236 -593
+    C236 -586 245 -583 268 -576 C299 -567 335 -540 335 -482 C335 -427 300 -380 239 -380
+    C172 -380 132 -433 132 -495 C132 -560 171 -658 322 -658 C389 -658 519 -628 519 -458
+    C519 -401 501 -306 490 -244 C488 -232 489 -233 503 -227 C604 -187 671 -102 671 11
+    C671 139 577 252 430 252 C404 252 404 252 401 270 Z
+    M470 943 C503 943 530 916 530 861 C530 750 435 660 356 591 C349 585 345 586 343 599
+    C339 625 337 659 337 691 C337 847 409 943 470 943 Z
+    M361 262 C364 243 364 244 346 238 C258 208 201 129 201 44 C201 -46 248 -110 316 -133
+    C324 -136 336 -139 343 -139 C351 -139 355 -134 355 -128 C355 -121 347 -118 340 -115
+    C298 -97 268 -54 268 -8 C268 49 307 92 368 109 C384 113 386 112 388 101 L438 -197
+    C440 -208 439 -208 424 -211 C408 -214 388 -216 368 -216 C193 -216 80 -119 80 20
+    C80 79 90 158 173 252 C233 319 279 356 326 394 C336 402 338 401 340 390 Z
+    M430 103 C428 115 429 118 441 117 C522 110 589 42 589 -46 C589 -109 551 -160 495 -188
+    C483 -194 481 -194 479 -182 Z`;
   const bottomStep = { treble: 30, bass: 18, "bass-baritone": 20, alto: 24, tenor: 22, mezzo: 26, soprano: 28, none: 30 };
   const pitchName = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
   const fifths = {
@@ -112,6 +135,18 @@
     return note - (Number(line) - 1) * 2;
   }
 
+  function trebleClefOffset(step) {
+    return (32 - step) * lineStep / 2;
+  }
+
+  function drawGClef(parent, x, y, staffSpace = lineStep) {
+    const scale = staffSpace / smuflStaffSpace;
+    return svgNode(parent, "path", {
+      d: gClefOutline, transform: `translate(${x} ${y}) scale(${scale} ${-scale})`,
+      fill: "currentColor", "data-symbol": "g-clef"
+    });
+  }
+
   function parsePitch(token, clef) {
     if (typeof token !== "string") return null;
     const pitch = /^([A-G])([#bxn]{0,2})(-?\d)$/i.exec(token.replaceAll("♯", "#").replaceAll("♭", "b"));
@@ -126,10 +161,7 @@
     const family = clefFamily(kind);
     const step = clefBottom(kind);
     if (family === "treble") {
-      const g = svgNode(parent, "g", { transform: `translate(${x} ${y - (32 - step) * 5}) scale(0.97)` });
-      stroke(g, "M5 -10C12 -23 14 -31 12 -40C10 -49 6 -37 6 -29C6 -15 17 5 17 18C17 26 10 30 5 26C0 22 2 17 6 17", 2.2);
-      curve(g, "M8-31C9-18 17-9 22-3C27 4 23 11 17 15C10 19 1 15 0 8C-1 0 6-7 13-5C20-4 21 3 17 5C18-2 10-3 6 1C2 4 3 11 9 13C16 16 22 10 20 4C18-2 13-6 8-9C5-14 3-24 6-30Z", { fill: "currentColor" });
-      circle(g, 5.5, 19.3, 3.5);
+      drawGClef(parent, x, y - trebleClefOffset(step));
     } else if (family === "bass") {
       const g = svgNode(parent, "g", { transform: `translate(${x} ${y - (24 - step) * 5})` });
       curve(g, "M0 5C-2-4 6-8 12-7C21-6 24 2 21 10C18 18 10 23 1 24C10 21 14 14 15 7C16 0 13-4 8-4C5-4 3-2 3 1C8-1 10 5 6 8C3 10 1 8 0 5Z", { fill: "currentColor" });
@@ -670,9 +702,9 @@
     }
   }
 
-  function notationOffsets(rows, worksheet, spans) {
+  function notationOffsets(rows, measures, worksheet, spans) {
     let y = spans ? 100 : 75;
-    return rows.map(({ staff }) => {
+    return rows.map(({ staff }, index) => {
       let highest = 8;
       let lowest = 0;
       let activeClef = clefName(staff.clef, staff.clefLine);
@@ -686,7 +718,12 @@
           }
         }
       }
-      y += Math.max(0, highest - 9) * 5;
+      const clefAscent = Math.max(0, ...measures.map((measure) => {
+        const clef = measure.rows[index].attrs.clef;
+        if (!clef || clefFamily(clef) !== "treble") return 0;
+        return trebleClefOffset(clefBottom(clef)) + gClefAscent * lineStep / smuflStaffSpace;
+      }));
+      y = Math.max(y + Math.max(0, highest - 9) * 5, Math.ceil(clefAscent) + 4);
       const bottom = y;
       y += lineStep * (worksheet ? 15 : 11) + Math.max(0, -lowest - 1) * 5;
       return { bottom, tail: Math.max(worksheet ? 79 : 32, (3 - lowest) * 5) };
@@ -758,7 +795,6 @@
     if (!staves.length) return null;
     const rows = staves.map((staff) => ({ staff, clef: clefName(staff.clef, staff.clefLine), key: 0 }));
     const worksheet = block.worksheet?.rows?.length ? block.worksheet : null;
-    const staffOffsets = notationOffsets(rows, worksheet, block.spans?.length);
     const measureCount = Math.max(1, ...rows.map(({ staff }) => staff.measures?.length || 0));
     const list = [];
     const left = 17;
@@ -768,6 +804,7 @@
       list.push(measure);
       position = measure.end;
     }
+    const staffOffsets = notationOffsets(rows, list, worksheet, block.spans?.length);
     const right = Math.max(position + 14, finite(block.minWidth, 0));
     const height = staffOffsets.at(-1).bottom + staffOffsets.at(-1).tail;
     const width = right + (worksheet ? 46 : 0);
@@ -860,5 +897,6 @@
     return figure;
   }
 
+  window.drawGClef = drawGClef;
   window.renderMusicExample = (block) => block.type === "diagram" ? window.renderMusicDiagram?.(block) : makeScore(block);
 })();

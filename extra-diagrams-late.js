@@ -62,11 +62,9 @@
   }
 
   function clef(parent, x, y, type, scale = 1) {
+    if (type === "treble") return window.drawGClef(parent, x, y, 10 * scale);
     const g = node(parent, "g", {transform: `translate(${x} ${y}) scale(${scale})`});
-    if (type === "treble") {
-      stroke(g, "M7 4C18-3 24 14 14 20C5 26-8 19-8 9C-8-4 4-15 13-26C19-34 20-42 16-50C10-48 9-38 9-28C9-9 18 7 18 24C18 38 9 44 4 36C1 31 5 27 9 30", ink, 2.6);
-      node(g, "circle", {cx: 8, cy: 32, r: 3, fill: ink});
-    } else if (type === "bass") {
+    if (type === "bass") {
       stroke(g, "M1 0C-2-10 14-12 19-2C23 8 14 19 4 24", ink, 3.1);
       for (const [cx, cy, r] of [[2,0,4],[26,-5,2],[26,5,2]]) {
         node(g, "circle", {cx, cy, r, fill: ink});
@@ -82,21 +80,21 @@
   function clefGuide(block) {
     const {figure, svg} = frame(block, 274, 157);
     const bottom = block.direction === "ascending";
-    const x = 153;
+    const x = 137;
     const y = 75;
     clef(svg, x, y, "treble", 1.25);
-    const startX = bottom ? x + 8 : x - 7;
-    const startY = bottom ? y + 42 : y + 14;
+    const startX = bottom ? x + 12 : x + 3;
+    const startY = bottom ? y + 24 : y + 4;
     arrow(svg, 86, startY, startX - 4, startY);
     node(svg, "circle", {cx: startX, cy: startY, r: 3, fill: accent});
     label(svg, 49, startY + 5, block.startNote || "نقطهٔ آغاز");
-    arrow(svg, x + 36, bottom ? y : y - 27, x + 36, bottom ? y - 19 : y - 7);
+    arrow(svg, x + 52, bottom ? y : y - 27, x + 52, bottom ? y - 19 : y - 7);
     return figure;
   }
 
   function clefOrigin(block) {
     const {figure, svg} = frame(block, 495, 128);
-    clef(svg, 62, 74, "treble", 0.94);
+    clef(svg, 53, 74, "treble", 0.94);
     const cursive = node(svg, "g", {transform: "translate(189 55)"});
     stroke(cursive, "M9 7C-5 30-10 47 10 47C28 45 34 23 16 17C0 9-5-13 5-20C15-27 15-6 9 7C2 22 23 37 22 56", ink, 2);
     const transitional = node(svg, "g", {transform: "translate(337 56)"});
@@ -128,7 +126,7 @@
     for (const anchor of block.anchors) {
       const y = yAt(anchor.line - 1);
       const clefX = anchor.kind === "alto" ? 160 : 207;
-      clef(svg, clefX, anchor.kind === "treble" ? y - 9 : y, anchor.kind, 0.85);
+      clef(svg, clefX, y, anchor.kind, anchor.kind === "treble" ? 1.25 : 0.85);
       line(svg, 269, y, 407, y, accent, 2);
       node(svg, "rect", {x: 408, y: y - 12, width: 119, height: 24, fill: paper});
       label(svg, 466, y + 5, anchor.label, {fill: accent, "font-size": 14});
