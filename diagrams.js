@@ -386,6 +386,9 @@
         case "rect":
           rect(svg, feature.x, feature.y, feature.width, feature.height, {fill: "none", stroke: color, "stroke-width": thickness});
           break;
+        case "clef":
+          window.drawClefGlyph(svg, feature.family, feature.x, feature.y, feature.spacing);
+          break;
       }
     }
     return figure;
