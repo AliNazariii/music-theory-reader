@@ -707,10 +707,12 @@
         const control = event[kind];
         const prior = memory[kind];
         if (prior && ["end", "stop", "both"].includes(control)) {
-          const s = kind === "tie" ? 0 : -8;
+          const below = kind === "tie" || prior.event.slurPlacement === "below";
+          const offset = below ? 5 : -3;
+          const bend = kind === "tie" ? 9 : below ? 14 : -14;
           const distance = note.x - prior.x;
           if (distance > 8) stroke(parent,
-            `M${prior.x + 4} ${prior.y + 5 + s}q${distance / 2 - 4} ${kind === "tie" ? 9 : -14} ${distance - 8} ${note.y - prior.y}`,
+            `M${prior.x + 4} ${prior.y + offset}q${distance / 2 - 4} ${bend} ${distance - 8} ${note.y - prior.y}`,
             kind === "tie" ? 1.35 : 1.15);
           memory[kind] = null;
         }
@@ -739,8 +741,8 @@
     }
   }
 
-  function notationOffsets(rows, measures, worksheet, spans) {
-    let y = spans ? 100 : 75;
+  function notationOffsets(rows, measures, worksheet, firstStaffBottom) {
+    let y = firstStaffBottom;
     return rows.map(({ staff }, index) => {
       let highest = 8;
       let lowest = 0;
@@ -841,7 +843,8 @@
       list.push(measure);
       position = measure.end;
     }
-    const staffOffsets = notationOffsets(rows, list, worksheet, block.spans?.length);
+    const firstStaffBottom = (block.spans?.length ? 100 : 75) + Math.max(0, finite(block.topPadding, 0));
+    const staffOffsets = notationOffsets(rows, list, worksheet, firstStaffBottom);
     const right = Math.max(position + 14, finite(block.minWidth, 0));
     const height = staffOffsets.at(-1).bottom + staffOffsets.at(-1).tail;
     const width = right + (worksheet ? 46 : 0);
