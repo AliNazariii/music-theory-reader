@@ -401,7 +401,8 @@
       previousRight = size.right;
     }
     const empty = measureRows.some((entry) => entry.measure && entry.measure.events?.length === 0);
-    const boundary = Math.max(start + prefixSpace + (empty ? 90 : 44), x + previousRight + 9);
+    const minWidth = Math.max(empty ? 90 : 44, ...measureRows.map(({ measure }) => finite(measure?.minWidth, 0)));
+    const boundary = Math.max(start + prefixSpace + minWidth, x + previousRight + 9);
     const separator = measureRows.some(({ measure }) => measure?.separator || measure?.suffix);
     const end = boundary + (separator ? 18 : 0);
     return { start, boundary, end, positions, rows: measureRows };
@@ -439,17 +440,19 @@
     const y = bottom - finite(event.restStep, 4) * 5;
     const scale = event.grace ? 0.72 : 1;
     const g = svgNode(parent, "g", { transform: `translate(${x} ${y}) scale(${scale})` });
+    const alternate = duration === 4 && event.variant === "reverse-eighth";
     if (duration === 1 || duration === 2) {
       svgNode(g, "rect", { x: -5.7, y: duration === 1 ? -10 : -5, width: 11.4, height: 5, fill: "currentColor" });
-    } else if (duration === 4) {
+    } else if (duration === 4 && !alternate) {
       curve(g, "M2-14l-6 8 7 7C-6-2-4 6 2 10C-2 6 0 3 5 5L-1-5Z", { fill: "currentColor" });
     } else {
+      const shape = alternate ? svgNode(g, "g", { transform: "scale(-1 1)" }) : g;
       const hooks = Math.max(1, Math.log2(duration) - 2);
-      stroke(g, `M4 ${-4 - (hooks - 1) * 6}L-4 10`, 1.65);
+      stroke(shape, `M4 ${-4 - (hooks - 1) * 6}L-4 10`, 1.65);
       for (let i = 0; i < hooks; i++) {
         const top = -4 - 6 * i;
-        circle(g, -1, top - 1.5, 2.4);
-        stroke(g, `M-1 ${top}q2.5 2 4.6 -1.1`, 1.3);
+        circle(shape, -1, top - 1.5, 2.4);
+        stroke(shape, `M-1 ${top}q2.5 2 4.6 -1.1`, 1.3);
       }
     }
     for (let dot = 0; dot < finite(event.dots, 0) && dot < 3; dot++) circle(g, 9 + dot * 5, -3, 1.6);
